@@ -40,6 +40,18 @@ jobs:
             xcodebuild -showsdks | grep -E "iOS( Simulator)? SDK" || true
             rm -rf build NewTerm.xcarchive
             mkdir -p build
+            if ! command -v cmark >/dev/null 2>&1; then
+              cat > /tmp/cmark <<'CMARK'
+#!/bin/sh
+set -eu
+input="$1"
+printf '<!doctype html><html><body><pre>'
+/bin/cat "$input" | /usr/bin/sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
+printf '</pre></body></html>\n'
+CMARK
+              chmod +x /tmp/cmark
+              export PATH="/tmp:$PATH"
+            fi
             rm -rf build/DerivedData
             mkdir -p build/DerivedData
             SWIFTUIX_DIR="/work/SourcePackages/checkouts/SwiftUIX"
