@@ -40,6 +40,19 @@ jobs:
             xcodebuild -showsdks | grep -E "iOS( Simulator)? SDK" || true
             rm -rf build NewTerm.xcarchive
             mkdir -p build
+            RESOLVED="NewTerm.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+            test -f "$RESOLVED"
+            /usr/bin/sed -i '' \
+              -e 's/1c2ba19b91a1541b803f9d1b01b360cae5a752fa/3a99044b7045fb5907a7df18c7fe323e5656c6ab/' \
+              -e 's/"version" : "0.1.3"/"version" : "0.3.2"/' \
+              "$RESOLVED"
+            grep -q '"version" : "0.3.2"' "$RESOLVED"
+            rm -rf build/SourcePackages
+            mkdir -p build/SourcePackages
+            xcodebuild -resolvePackageDependencies \
+              -project NewTerm.xcodeproj \
+              -scheme "NewTerm (iOS)" \
+              -clonedSourcePackagesDirPath "$PWD/build/SourcePackages"
             xcodebuild archive \
               -project NewTerm.xcodeproj \
               -scheme "NewTerm (iOS)" \
@@ -47,6 +60,7 @@ jobs:
               -sdk iphoneos \
               -destination 'generic/platform=iOS' \
               -archivePath "$PWD/NewTerm.xcarchive" \
+              -clonedSourcePackagesDirPath "$PWD/build/SourcePackages" \
               IPHONEOS_DEPLOYMENT_TARGET=15.0 \
               CODE_SIGNING_ALLOWED=NO \
               CODE_SIGNING_REQUIRED=NO \
