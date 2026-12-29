@@ -4,7 +4,7 @@ import Foundation
 /// Follows the "Real Creator" architectural guide.
 protocol LaraUserSpaceProviding: Sendable {
     func capabilities() async -> LaraUserSpaceCapabilities
-    func listMobile() async throws -> [String]
+    func listPath(_ path: String) async throws -> [String]
 }
 
 struct LaraUserSpaceCapabilities: Sendable {
