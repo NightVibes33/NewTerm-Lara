@@ -27,10 +27,10 @@ struct TerminalView: View {
 		let view = ScrollViewReader { scrollView in
 			ScrollView(.vertical, showsIndicators: true) {
 				LazyVStack(alignment: .leading, spacing: 0) {
-					ForEach(Array(zip(state.lines, state.lines.indices)), id: \.1) { line, i in
-						line
-							.drawingGroup(opaque: true)
-							.id(i)
+					// Use one stable integer identity per row. The previous zip + nested .id
+					// chain could recurse through SwiftUI's DynamicViewList on iOS 27.
+					ForEach(state.lines.indices, id: \.self) { index in
+						state.lines[index]
 					}
 				}
 					.padding(.vertical, Self.verticalSpacing)
@@ -38,8 +38,11 @@ struct TerminalView: View {
 					.background(Color(state.colorMap.background))
 			}
 				.background(Color(state.colorMap.background))
-				.onChange(of: state.lines.indices.last, perform: { _ in
-					scrollView.scrollTo(state.lines.indices.last, anchor: .bottom)
+				.onChange(of: state.lines.count, perform: { _ in
+					guard let lastIndex = state.lines.indices.last else {
+						return
+					}
+					scrollView.scrollTo(lastIndex, anchor: .bottom)
 				})
 		}
 			.opacity(state.isSplitViewResizing ? 0.6 : 1)
