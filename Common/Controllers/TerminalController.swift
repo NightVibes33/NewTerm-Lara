@@ -87,6 +87,9 @@ public class TerminalController {
 
 		stringSupplier.terminal = terminal
 
+		// Initialize Lara VFS/SBX Access
+		_ = LaraVFSProvider.shared.checkAccess()
+
 		NotificationCenter.default.addObserver(self, selector: #selector(self.preferencesUpdated), name: Preferences.didChangeNotification, object: nil)
 		preferencesUpdated()
 
