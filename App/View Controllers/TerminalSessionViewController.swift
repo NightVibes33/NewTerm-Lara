@@ -207,8 +207,10 @@ class TerminalSessionViewController: BaseTerminalSplitViewControllerChild {
 			fatalError("Failed to get glyph size")
 		}
 
-		let newSize = ScreenSize(cols: UInt16(layoutSize.width / glyphSize.width),
-														 rows: UInt16(layoutSize.height / glyphSize.height.rounded(.up)),
+		let columns = min(max(Int(layoutSize.width / glyphSize.width), 1), 512)
+		let rows = min(max(Int(layoutSize.height / glyphSize.height.rounded(.up)), 1), 512)
+		let newSize = ScreenSize(cols: UInt16(columns),
+														 rows: UInt16(rows),
 														 cellSize: glyphSize)
 		if screenSize != newSize {
 			screenSize = newSize
