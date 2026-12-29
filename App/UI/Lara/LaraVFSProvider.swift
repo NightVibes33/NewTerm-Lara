@@ -24,6 +24,12 @@ struct LaraVFSProvider {
     }
     
     func listMobile() throws -> [String] {
-        return try FileManager.default.contentsOfDirectory(atPath: mobilePath)
+        do {
+            return try FileManager.default.contentsOfDirectory(atPath: mobilePath)
+        } catch {
+            print("[LaraVFS] Error listing \(mobilePath): \(error.localizedDescription)")
+            // Return empty array instead of crashing if permission is denied
+            return []
+        }
     }
 }
