@@ -23,9 +23,8 @@ struct LaraUserSpaceProvider: LaraUserSpaceProviding {
         )
     }
 
-    func listMobile() async throws -> [String] {
-        // Unsandboxed environment: Direct access is expected
-        print("[LaraVFS] Unsandboxed mode active. Accessing \(mobilePath) directly...")
-        return try FileManager.default.contentsOfDirectory(atPath: mobilePath)
+    func listPath(_ path: String) async throws -> [String] {
+        print("[LaraVFS] Accessing system path: \(path)")
+        return try FileManager.default.contentsOfDirectory(atPath: path)
     }
 }

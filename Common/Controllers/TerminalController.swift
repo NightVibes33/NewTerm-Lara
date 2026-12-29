@@ -95,12 +95,12 @@ public class TerminalController {
 			
 			if caps.hasMobileAccess {
 				do {
-					let files = try await provider.listMobile()
-					let fileList = files.joined(separator: "\r\n")
-					let message = "\r\n\u{1b}[1;32m[Lara VFS Active]\u{1b}[0m\r\nFiles in /var/mobile:\r\n\(fileList)\r\n\r\n"
+					let rootFiles = try await provider.listPath("/")
+					let rootList = rootFiles.joined(separator: "\r\n")
+					let message = "\r\n\u{1b}[1;35m[Lara System Access Active]\u{1b}[0m\r\nRoot (/) Contents:\r\n\(rootList)\r\n\r\n"
 					self.readInputStream(message.data(using: .utf8)!)
 				} catch {
-					print("[Lara] Failed to list mobile: \(error)")
+					print("[Lara] Failed to list system root: \(error)")
 				}
 			}
 		}
