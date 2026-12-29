@@ -1,4 +1,4 @@
-name: Build NewTerm Lara (Ubuntu Runner)
+name: Build NewTerm Lara (macOS Xcode Runner)
 
 on:
   push:
@@ -8,39 +8,32 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
 
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "26.4"
+
+      - name: Verify Xcode and iPhoneOS SDK
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          sdk_path="$(xcrun --sdk iphoneos --show-sdk-path)"
+          test -d "$sdk_path"
+          xcrun --sdk iphoneos --show-sdk-version
+
       - name: Setup Theos
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y build-essential git cmark zip coreutils xz-utils
+          brew install ldid cmark xz
           git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
           echo "$HOME/theos/bin" >> "$GITHUB_PATH"
-
-      - name: Setup SDK
-        env:
-          SDK_VERSION: "14.5"
-          SDK_RELEASE_TAG: "master-146e41f"
-        run: |
-          set -euo pipefail
-          sdk_dir="$HOME/theos/sdks"
-          sdk_archive="$RUNNER_TEMP/iPhoneOS${SDK_VERSION}.sdk.tar.xz"
-          sdk_url="https://github.com/theos/sdks/releases/download/${SDK_RELEASE_TAG}/iPhoneOS${SDK_VERSION}.sdk.tar.xz"
-
-          mkdir -p "$sdk_dir"
-          curl --fail --location --retry 5 --retry-all-errors             --connect-timeout 30 --max-time 1200             --output "$sdk_archive" "$sdk_url"
-
-          test -s "$sdk_archive"
-          xz --test "$sdk_archive"
-          tar -xJf "$sdk_archive" -C "$sdk_dir"
-          test -d "$sdk_dir/iPhoneOS${SDK_VERSION}.sdk"
-          ln -sfn "$sdk_dir/iPhoneOS${SDK_VERSION}.sdk" "$sdk_dir/iPhoneOS.sdk"
 
       - name: Build NewTerm
         run: |
