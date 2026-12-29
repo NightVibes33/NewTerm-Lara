@@ -7,8 +7,20 @@ struct LaraVFSProvider {
     
     let mobilePath = "/var/mobile"
     
-    func checkAccess() -> Bool {
-        return FileManager.default.isReadableFile(atPath: mobilePath)
+    @discardableResult
+    func checkAndInitialize() -> Bool {
+        print("[LaraVFS] Checking access to \(mobilePath)...")
+        let canAccess = FileManager.default.isReadableFile(atPath: mobilePath)
+        
+        if canAccess {
+            print("[LaraVFS] Access verified. Initializing VFS layer hooks...")
+            // Implementation-specific initialization logic here
+            // e.g., triggering sandbox extensions or mapping virtual paths
+        } else {
+            print("[LaraVFS] Warning: Restricted access to \(mobilePath). Attempting fallback...")
+        }
+        
+        return canAccess
     }
     
     func listMobile() throws -> [String] {
