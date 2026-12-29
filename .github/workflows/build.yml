@@ -1,40 +1,80 @@
-name: CI
+name: CI (Ubuntu ARM64/iDroid)
 
 on:
   push:
     paths-ignore:
-      - '.gitignore'
-      - '**/.md'
-      - 'assets/**'
+      - ".gitignore"
+      - "**/*.md"
+      - "assets/**"
   pull_request:
     paths-ignore:
-      - '.gitignore'
-      - '**/*.md'
-      - 'assets/**'
+      - ".gitignore"
+      - "**/*.md"
+      - "assets/**"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    name: Build
-    runs-on: macos-12
+    name: Build unsigned NewTerm IPA
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+
     steps:
-    - name: Checkout
-      uses: actions/checkout@v3
-    - name: Set up Procursus
-      uses: beerpiss/procursus-action@v2
-      with:
-        packages: ldid xz-utils cmark make
-        cache: true
-        cache-path: ~/__cache
-    - name: Set up Theos
-      run: git clone --recursive --depth=1 'https://github.com/theos/theos.git' ~/theos
-    - name: Compile
-      id: package_build
-      run: |
-        gmake package THEOS=~/theos
-        echo "package=$(cat .theos/last_package)" >> $GITHUB_OUTPUT
-    - name: Upload a Build Artifact
-      uses: actions/upload-artifact@v3
-      with:
-        name: NewTerm3
-        path: '${{ steps.package_build.outputs.package }}'
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build and package with iDroid Xcode guest
+        uses: owngoal-dev/xcodebuild-linux-action-arm64@main
+        with:
+          prepare-swiftpm: "true"
+          toolchain-tag: "toolchain-xcode-27.3"
+          command: |
+            set -euo pipefail
+            cd /work/workspace
+            xcodebuild -version
+            xcodebuild -showsdks | grep -E "iOS( Simulator)? SDK" || true
+            rm -rf build NewTerm.xcarchive
+            mkdir -p build
+            xcodebuild archive \
+              -project NewTerm.xcodeproj \
+              -scheme "NewTerm (iOS)" \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              -archivePath "$PWD/NewTerm.xcarchive" \
+              IPHONEOS_DEPLOYMENT_TARGET=14.0 \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              ARCHS=arm64e \
+              ONLY_ACTIVE_ARCH=NO
+            test -d NewTerm.xcarchive/Products/Applications/NewTerm.app
+            rm -rf build/Payload
+            mkdir -p build/Payload
+            cp -R NewTerm.xcarchive/Products/Applications/NewTerm.app build/Payload/
+            (
+              cd build
+              /usr/bin/zip -qry NewTerm3-unsigned.ipa Payload
+            )
+            unzip -l build/NewTerm3-unsigned.ipa | grep -F "Payload/NewTerm.app/Info.plist"
+
+      - name: Record artifact hash
+        run: |
+          set -euo pipefail
+          sudo chown -R "$(id -u):$(id -g)" build
+          sha256sum build/NewTerm3-unsigned.ipa | tee build/SHA256SUMS.txt
+
+      - name: Upload a Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NewTerm3-Ubuntu-unsigned
+          path: |
+            build/NewTerm3-unsigned.ipa
+            build/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
