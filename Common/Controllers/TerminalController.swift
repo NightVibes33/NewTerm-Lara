@@ -87,24 +87,21 @@ public class TerminalController {
 
 		stringSupplier.terminal = terminal
 
-		// Initialize Lara VFS/SBX Access (Safe Interface)
+		// Initialize Lara's provider without dumping `/` during controller init.
+		// Enumerating a full root before SwiftUI attaches the terminal can flood
+		// the line renderer and exhaust the main-thread stack on iOS 27.
 		Task {
 			let provider = LaraUserSpaceProvider()
 			let caps = await provider.capabilities()
 			print("[Lara] Terminal initialized with mobile access: \(caps.hasMobileAccess)")
-			
-			if caps.hasMobileAccess {
-				do {
-					let rootFiles = try await provider.listPath("/")
-					let rootList = rootFiles.joined(separator: "\r\n")
-					let message = "\r\n\u{1b}[1;35m[Lara System Access Active]\u{1b}[0m\r\nRoot (/) Contents:\r\n\(rootList)\r\n\r\n"
-					self.readInputStream(message.data(using: .utf8)!)
-				} catch {
-					print("[Lara] Failed to list system root: \(error)")
-				}
-			}
-		}
 
+			guard caps.hasMobileAccess else {
+				return
+			}
+
+			// Keep startup output bounded; path enumeration remains an explicit provider operation.
+			self.readInputStream("\r\n\u{1b}[1;35m[Lara provider active]\u{1b}[0m\r\n".data(using: .utf8)!)
+		}
 		NotificationCenter.default.addObserver(self, selector: #selector(self.preferencesUpdated), name: Preferences.didChangeNotification, object: nil)
 		preferencesUpdated()
 

@@ -1,5 +1,9 @@
 name: Build NewTerm Lara (Ubuntu ARM64/iDroid)
 
+concurrency:
+  group: newterm-lara-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
@@ -21,6 +25,20 @@ jobs:
         with:
           ref: temp/newterm-beta
           submodules: recursive
+      - name: Prepare SwiftPM cache directory
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /work/SourcePackages
+          sudo chown -R "$(id -u):$(id -g)" /work/SourcePackages
+
+      - name: Cache SwiftPM packages
+        uses: actions/cache@v4
+        with:
+          path: /work/SourcePackages
+          key: ${{ runner.os }}-${{ runner.arch }}-swiftpm-${{ hashFiles('NewTerm.xcodeproj/project.pbxproj', 'Package.resolved', 'NewTerm.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-swiftpm-
+
 
       - name: Build and package with iDroid Xcode guest
         uses: owngoal-dev/xcodebuild-linux-action-arm64@main
