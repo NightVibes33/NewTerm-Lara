@@ -1,4 +1,4 @@
-name: Build NewTerm Lara (macOS Xcode Runner)
+name: Build NewTerm Lara (Ubuntu ARM64/iDroid)
 
 on:
   push:
@@ -6,45 +6,69 @@ on:
       - temp/newterm-beta
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  build:
-    runs-on: macos-26
+  build-newterm:
+    name: Build unsigned NewTerm IPA
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out branch
+        uses: actions/checkout@v4
         with:
+          ref: temp/newterm-beta
           submodules: recursive
 
-      - name: Select Xcode
-        uses: maxim-lobanov/setup-xcode@v1
+      - name: Build and package with iDroid Xcode guest
+        uses: owngoal-dev/xcodebuild-linux-action-arm64@main
         with:
-          xcode-version: "26.4"
+          prepare-swiftpm: "true"
+          toolchain-tag: "toolchain-xcode-27.3"
+          command: |
+            set -euo pipefail
+            cd /work/workspace
+            xcodebuild -version
+            xcodebuild -showsdks | grep -E "iOS( Simulator)? SDK" || true
+            rm -rf build NewTerm.xcarchive
+            mkdir -p build
+            xcodebuild archive \
+              -project NewTerm.xcodeproj \
+              -scheme "NewTerm (iOS)" \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              -archivePath "$PWD/NewTerm.xcarchive" \
+              IPHONEOS_DEPLOYMENT_TARGET=14.0 \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              ARCHS=arm64e \
+              ONLY_ACTIVE_ARCH=NO
+            test -d NewTerm.xcarchive/Products/Applications/NewTerm.app
+            rm -rf build/Payload
+            mkdir -p build/Payload
+            cp -R NewTerm.xcarchive/Products/Applications/NewTerm.app build/Payload/
+            (
+              cd build
+              /usr/bin/zip -qry NewTerm-Lara-unsigned.ipa Payload
+            )
+            unzip -l build/NewTerm-Lara-unsigned.ipa | grep -F "Payload/NewTerm.app/Info.plist"
 
-      - name: Verify Xcode and iPhoneOS SDK
+      - name: Record artifact hash
         run: |
           set -euo pipefail
-          xcodebuild -version
-          sdk_path="$(xcrun --sdk iphoneos --show-sdk-path)"
-          test -d "$sdk_path"
-          xcrun --sdk iphoneos --show-sdk-version
+          sudo chown -R "$(id -u):$(id -g)" build
+          sha256sum build/NewTerm-Lara-unsigned.ipa | tee build/SHA256SUMS.txt
 
-      - name: Setup Theos
-        run: |
-          set -euo pipefail
-          brew install ldid cmark xz
-          git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
-          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
-          echo "$HOME/theos/bin" >> "$GITHUB_PATH"
-
-      - name: Build NewTerm
-        run: |
-          set -euo pipefail
-          export THEOS="$HOME/theos"
-          export PATH="$THEOS/bin:$PATH"
-          make package ROOTLESS=1 FINALPACKAGE=1
-
-      - name: Upload Artifacts
+      - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NewTerm-Lara-Build
-          path: packages/*.deb
+          name: NewTerm-Lara-unsigned
+          path: |
+            build/NewTerm-Lara-unsigned.ipa
+            build/SHA256SUMS.txt
           if-no-files-found: error
+          retention-days: 14
