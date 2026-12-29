@@ -40,22 +40,12 @@ jobs:
             xcodebuild -showsdks | grep -E "iOS( Simulator)? SDK" || true
             rm -rf build NewTerm.xcarchive
             mkdir -p build
-            rm -rf build/SourcePackages build/DerivedData
-            mkdir -p build/SourcePackages build/DerivedData
-            xcodebuild -resolvePackageDependencies \
-              -project NewTerm.xcodeproj \
-              -scheme "NewTerm (iOS)" \
-              -clonedSourcePackagesDirPath "$PWD/build/SourcePackages" \
-              -derivedDataPath "$PWD/build/DerivedData"
-            SWIFTUIX_PATCHED=0
-            for PACKAGE_ROOT in "$PWD/build/SourcePackages" "$PWD/build/DerivedData/SourcePackages" "/work/SourcePackages"; do
-              if [ -d "$PACKAGE_ROOT/checkouts/SwiftUIX/Sources" ]; then
-                find "$PACKAGE_ROOT/checkouts/SwiftUIX/Sources" -type f -name '*.swift' \
-                  -exec /usr/bin/sed -i '' '/^[[:space:]]*@inlinable[[:space:]]*$/d' {} +
-                SWIFTUIX_PATCHED=1
-              fi
-            done
-            test "$SWIFTUIX_PATCHED" -eq 1
+            rm -rf build/DerivedData
+            mkdir -p build/DerivedData
+            SWIFTUIX_DIR="/work/SourcePackages/checkouts/SwiftUIX"
+            test -d "$SWIFTUIX_DIR/Sources"
+            find "$SWIFTUIX_DIR/Sources" -type f -name '*.swift' \
+              -exec /usr/bin/sed -i '' '/^[[:space:]]*@inlinable[[:space:]]*$/d' {} +
             xcodebuild archive \
               -project NewTerm.xcodeproj \
               -scheme "NewTerm (iOS)" \
@@ -64,7 +54,11 @@ jobs:
               -destination 'generic/platform=iOS' \
               -archivePath "$PWD/NewTerm.xcarchive" \
               -derivedDataPath "$PWD/build/DerivedData" \
-              -clonedSourcePackagesDirPath "$PWD/build/SourcePackages" \
+              -clonedSourcePackagesDirPath /work/SourcePackages \
+              -disableAutomaticPackageResolution \
+              -skipPackageUpdates \
+              -skipMacroValidation \
+              -skipPackagePluginValidation \
               IPHONEOS_DEPLOYMENT_TARGET=15.0 \
               CODE_SIGNING_ALLOWED=NO \
               CODE_SIGNING_REQUIRED=NO \
