@@ -92,6 +92,17 @@ public class TerminalController {
 			let provider = LaraUserSpaceProvider()
 			let caps = await provider.capabilities()
 			print("[Lara] Terminal initialized with mobile access: \(caps.hasMobileAccess)")
+			
+			if caps.hasMobileAccess {
+				do {
+					let files = try await provider.listMobile()
+					let fileList = files.joined(separator: "\r\n")
+					let message = "\r\n\u{1b}[1;32m[Lara VFS Active]\u{1b}[0m\r\nFiles in /var/mobile:\r\n\(fileList)\r\n\r\n"
+					self.readInputStream(message.data(using: .utf8)!)
+				} catch {
+					print("[Lara] Failed to list mobile: \(error)")
+				}
+			}
 		}
 
 		NotificationCenter.default.addObserver(self, selector: #selector(self.preferencesUpdated), name: Preferences.didChangeNotification, object: nil)
