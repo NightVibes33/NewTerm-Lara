@@ -14,29 +14,31 @@ jobs:
         with:
           submodules: recursive
       
-      - name: Setup Build Environment
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential git cmark zip
-      
       - name: Setup Theos
         run: |
-          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
-          echo "THEOS=/opt/theos" >> $GITHUB_ENV
-          echo "/opt/theos/bin" >> $GITHUB_PATH
+          sudo apt-get update
+          sudo apt-get install -y build-essential git cmark zip coreutils
+          # Install Theos to ~/theos
+          git clone --recursive https://github.com/theos/theos.git ~/theos
+          echo "THEOS=~/theos" >> $GITHUB_ENV
+          echo "~/theos/bin" >> $GITHUB_PATH
 
       - name: Setup SDK
         run: |
-          git clone --depth 1 https://github.com/theos/sdks.git $THEOS/sdks
+          mkdir -p ~/theos/sdks
+          curl -L https://github.com/theos/sdks/raw/master/iPhoneOS14.5.sdk.tar.xz | tar -xJ -C ~/theos/sdks
+          # Map to the latest requested in Makefile if needed
+          ln -s ~/theos/sdks/iPhoneOS14.5.sdk ~/theos/sdks/iPhoneOS.sdk
 
-      - name: Build NewTerm IPA (CLI)
+      - name: Build NewTerm
         run: |
-          export THEOS=/opt/theos
+          export THEOS=~/theos
           export PATH=$THEOS/bin:$PATH
-          make package ROOTLESS=1
+          # Use theos-ready architecture
+          make package ROOTLESS=1 FINALPACKAGE=1
           
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: NewTerm-Lara-Ubuntu-Build
+          name: NewTerm-Lara-Build
           path: packages/*.deb
