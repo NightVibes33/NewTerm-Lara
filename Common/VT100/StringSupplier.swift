@@ -39,7 +39,10 @@ open class StringSupplier {
 		var lastAttribute = Attribute.empty
 		var views = [AnyView]()
 		var buffer = ""
-		for j in 0..<terminal.cols {
+		// Guard against a malformed or transiently enormous terminal width.
+		// The old reduction below could create a deeply recursive AnyView tree.
+		let renderedColumnCount = min(terminal.cols, 512)
+		for j in 0..<renderedColumnCount {
 			let data = line[j]
 			let isCursor = cursorVisible && row - scrollbackRows == cursorPosition.y && j == cursorPosition.x
 
@@ -69,7 +72,10 @@ open class StringSupplier {
 		views.append(text(buffer, attribute: lastAttribute))
 
 		return AnyView(HStack(alignment: .firstTextBaseline, spacing: 0) {
-			views.reduce(AnyView(EmptyView()), { $0 + $1 })
+			// Keep segments as a flat dynamic list; never build a nested reduce tree.
+			ForEach(0..<views.count) { index in
+				views[index]
+			}
 		})
 	}
 
