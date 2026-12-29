@@ -399,6 +399,7 @@
 				CFBB967B22B5481B00585BE6 /* Terminal */,
 				CFBB968122B5481B00585BE6 /* Top Bar */,
 				4EA7D41026F425B00031F078 /* SwiftUI Helpers */,
+				087B5EA72D7A4588B0E9D6C6 /* Lara */,
 				4ED1273025F9E8F60049F59B /* UIColor+AppColors.swift */,
 				4ECFC23725FA3D2C007B0F51 /* LayoutGuide.swift */,
 				4E32378E26FB2D4400AEDA06 /* UIApplication+Additions.swift */,
@@ -549,13 +550,13 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		087B5EA72D7A4588B0E9D6C6 /* Plugins */ = {
+		087B5EA72D7A4588B0E9D6C6 /* Lara */ = {
 			isa = PBXGroup;
 			children = (
 				3261A8473B8943F08D6AA479 /* LaraUserSpaceProvider.swift */,
 			);
-			name = Plugins;
-			path = undefined;
+			name = Lara;
+			path = Lara;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
