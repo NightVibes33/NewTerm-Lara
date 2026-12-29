@@ -20,7 +20,7 @@ The provider currently exposes:
 - `capabilities()`, which checks whether the app process can read `/var/mobile`.
 - `listPath(_ path: String)`, which asks `FileManager` to list a caller-supplied path.
 
-At startup, NewTerm performs the capability check and prints a bounded Lara status line. It does not automatically enumerate `/`; this avoids flooding the terminal renderer during initialization. The provider only has the access that the running app is actually granted.
+The terminal does not invoke Lara during startup, inject a status line, or enumerate `/`. Provider calls must be explicit; the provider only has the access that the running app is actually granted.
 
 ## Building locally
 
