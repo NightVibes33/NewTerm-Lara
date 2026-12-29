@@ -241,13 +241,15 @@ public class TerminalController {
 
 			let scrollInvariantRows = scrollbackRows + terminal.rows
 
-			// Remove lines that no longer exist
+			// Remove lines that no longer exist.
 			if self.lines.count > scrollInvariantRows {
-				self.lines.removeSubrange((scrollInvariantRows - 1)...)
+				self.lines.removeSubrange(scrollInvariantRows..<self.lines.count)
 			}
 
-			// Add new lines that have been introduced
-			while self.lines.count <= max(updateRange.endY, scrollInvariantRows) {
+			// Add exactly the rows needed by the terminal. The old <= check and
+			// scrollInvariantRows - 1 removal left an extra row in the view model.
+			let requiredLineCount = max(updateRange.endY + 1, scrollInvariantRows)
+			while self.lines.count < requiredLineCount {
 				self.lines.append(AnyView(EmptyView()))
 			}
 
