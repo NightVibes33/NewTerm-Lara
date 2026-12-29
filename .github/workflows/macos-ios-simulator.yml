@@ -55,8 +55,8 @@ jobs:
       - name: Boot simulator
         run: |
           set -euo pipefail
-          xcrun simctl boot "${{{ steps.simulator.outputs.udid }}" 2>/dev/null || true
-          xcrun simctl bootstatus "${{{ steps.simulator.outputs.udid }}" -b
+          xcrun simctl boot "${{ steps.simulator.outputs.udid }}" 2>/dev/null || true
+          xcrun simctl bootstatus "${{ steps.simulator.outputs.udid }}" -b
 
       - name: Build for simulator
         run: |
@@ -67,7 +67,7 @@ jobs:
             -scheme "NewTerm (iOS)" \
             -configuration Debug \
             -sdk iphonesimulator \
-            -destination "id=${{{ steps.simulator.outputs.udid }}" \
+            -destination "id=${{ steps.simulator.outputs.udid }}" \
             -derivedDataPath "$RUNNER_TEMP/NewTermDerivedData" \
             IPHONEOS_DEPLOYMENT_TARGET=15.0 \
             CODE_SIGNING_ALLOWED=NO \
@@ -84,8 +84,8 @@ jobs:
             exit 1
           fi
           echo "Installing: $APP_PATH"
-          xcrun simctl install "${{{ steps.simulator.outputs.udid }}" "$APP_PATH"
-          LAUNCH_OUTPUT="$(xcrun simctl launch "${{{ steps.simulator.outputs.udid }}" com.nightvibes33.newterm 2>&1)"
+          xcrun simctl install "${{ steps.simulator.outputs.udid }}" "$APP_PATH"
+          LAUNCH_OUTPUT="$(xcrun simctl launch "${{ steps.simulator.outputs.udid }}" com.nightvibes33.newterm 2>&1)"
           echo "$LAUNCH_OUTPUT"
           PID="$(printf '%s' "$LAUNCH_OUTPUT" | awk -F': ' '/: [0-9]+$/{print $NF; exit}')"
           if [ -z "$PID" ]; then
@@ -93,10 +93,10 @@ jobs:
             exit 1
           fi
           sleep 10
-          PROCESS="$(xcrun simctl spawn "${{{ steps.simulator.outputs.udid }}" ps -p "$PID" -o comm= 2>/dev/null || true)"
+          PROCESS="$(xcrun simctl spawn "${{ steps.simulator.outputs.udid }}" ps -p "$PID" -o comm= 2>/dev/null || true)"
           if ! printf '%s' "$PROCESS" | grep -q "NewTerm"; then
             echo "NewTerm did not remain running after launch." >&2
-            xcrun simctl spawn "${{{ steps.simulator.outputs.udid }}" log show --last 30s --style compact --predicate 'process == "NewTerm"' || true
+            xcrun simctl spawn "${{ steps.simulator.outputs.udid }}" log show --last 30s --style compact --predicate 'process == "NewTerm"' || true
             exit 1
           fi
           echo "NewTerm remained running on the simulator."
@@ -107,8 +107,8 @@ jobs:
           set +e
           mkdir -p "$RUNNER_TEMP/simulator-evidence"
           cp "$RUNNER_TEMP/xcodebuild-simulator.log" "$RUNNER_TEMP/simulator-evidence/" 2>/dev/null || true
-          xcrun simctl spawn "${{{ steps.simulator.outputs.udid }}" log show --last 2m --style compact --predicate 'process == "NewTerm"' > "$RUNNER_TEMP/simulator-evidence/newterm.log" 2>&1 || true
-          xcrun simctl diagnose "${{{ steps.simulator.outputs.udid }}" "$RUNNER_TEMP/simulator-evidence/diagnose" >/dev/null 2>&1 || true
+          xcrun simctl spawn "${{ steps.simulator.outputs.udid }}" log show --last 2m --style compact --predicate 'process == "NewTerm"' > "$RUNNER_TEMP/simulator-evidence/newterm.log" 2>&1 || true
+          xcrun simctl diagnose "${{ steps.simulator.outputs.udid }}" "$RUNNER_TEMP/simulator-evidence/diagnose" >/dev/null 2>&1 || true
 
       - name: Upload simulator evidence
         if: always()
@@ -116,7 +116,7 @@ jobs:
         with:
           name: NewTerm-iOS-simulator-evidence
           path: |
-            ${{{ runner.temp }}/simulator-evidence
-            ${{{ runner.temp }}/xcodebuild-simulator.log
+            ${{ runner.temp }}/simulator-evidence
+            ${{ runner.temp }}/xcodebuild-simulator.log
           if-no-files-found: warn
           retention-days: 14
