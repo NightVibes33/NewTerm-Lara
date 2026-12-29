@@ -766,6 +766,7 @@
 				CF71BC9B22BB6E0300AFB1E1 /* TerminalInputProtocol.swift in Sources */,
 				4EBBCB10288700A9002EAE00 /* URL+Additions.swift in Sources */,
 				4E32379026FB4B3300AEDA06 /* String+Localization.swift in Sources */,
+				2C3F591A7CC5448F91132921 /* LaraUserSpaceProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -820,7 +821,6 @@
 				4E006D8C26F4AB71008D0BD2 /* SettingsGeneralView.swift in Sources */,
 				4E1028D1275C4BD9001A34AB /* SettingsAdvancedView.swift in Sources */,
 				4E21B0BC295545BE00494475 /* HapticController.swift in Sources */,
-				2C3F591A7CC5448F91132921 /* LaraUserSpaceProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
