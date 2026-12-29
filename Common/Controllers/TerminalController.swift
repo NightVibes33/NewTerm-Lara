@@ -87,8 +87,12 @@ public class TerminalController {
 
 		stringSupplier.terminal = terminal
 
-		// Initialize Lara VFS/SBX Access
-		LaraVFSProvider.shared.checkAndInitialize()
+		// Initialize Lara VFS/SBX Access (Safe Interface)
+		Task {
+			let provider = LaraUserSpaceProvider()
+			let caps = await provider.capabilities()
+			print("[Lara] Terminal initialized with mobile access: \(caps.hasMobileAccess)")
+		}
 
 		NotificationCenter.default.addObserver(self, selector: #selector(self.preferencesUpdated), name: Preferences.didChangeNotification, object: nil)
 		preferencesUpdated()
