@@ -34,19 +34,22 @@ jobs:
             xcodebuild -showsdks | grep -E "iOS( Simulator)? SDK" || true
             rm -rf build NewTerm.xcarchive
             mkdir -p build
-            RESOLVED="NewTerm.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
-            test -f "$RESOLVED"
-            /usr/bin/sed -i '' \
-              -e 's/1c2ba19b91a1541b803f9d1b01b360cae5a752fa/3a99044b7045fb5907a7df18c7fe323e5656c6ab/' \
-              -e 's/"version" : "0.1.3"/"version" : "0.3.2"/' \
-              "$RESOLVED"
-            grep -q '"version" : "0.3.2"' "$RESOLVED"
-            rm -rf build/SourcePackages
-            mkdir -p build/SourcePackages
+            rm -rf build/SourcePackages build/DerivedData
+            mkdir -p build/SourcePackages build/DerivedData
             xcodebuild -resolvePackageDependencies \
               -project NewTerm.xcodeproj \
               -scheme "NewTerm (iOS)" \
-              -clonedSourcePackagesDirPath "$PWD/build/SourcePackages"
+              -clonedSourcePackagesDirPath "$PWD/build/SourcePackages" \
+              -derivedDataPath "$PWD/build/DerivedData"
+            SWIFTUIX_PATCHED=0
+            for PACKAGE_ROOT in "$PWD/build/SourcePackages" "$PWD/build/DerivedData/SourcePackages" "/work/SourcePackages"; do
+              if [ -d "$PACKAGE_ROOT/checkouts/SwiftUIX/Sources" ]; then
+                find "$PACKAGE_ROOT/checkouts/SwiftUIX/Sources" -type f -name '*.swift' \
+                  -exec /usr/bin/sed -i '' '/^[[:space:]]*@inlinable[[:space:]]*$/d' {} +
+                SWIFTUIX_PATCHED=1
+              fi
+            done
+            test "$SWIFTUIX_PATCHED" -eq 1
             xcodebuild archive \
               -project NewTerm.xcodeproj \
               -scheme "NewTerm (iOS)" \
@@ -54,6 +57,7 @@ jobs:
               -sdk iphoneos \
               -destination 'generic/platform=iOS' \
               -archivePath "$PWD/NewTerm.xcarchive" \
+              -derivedDataPath "$PWD/build/DerivedData" \
               -clonedSourcePackagesDirPath "$PWD/build/SourcePackages" \
               IPHONEOS_DEPLOYMENT_TARGET=15.0 \
               CODE_SIGNING_ALLOWED=NO \
