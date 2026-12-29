@@ -19,12 +19,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential git cmark zip
       
+      - name: Setup Theos
+        run: |
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+          echo "THEOS=/opt/theos" >> $GITHUB_ENV
+          echo "/opt/theos/bin" >> $GITHUB_PATH
+
+      - name: Setup SDK
+        run: |
+          git clone --depth 1 https://github.com/theos/sdks.git $THEOS/sdks
+
       - name: Build NewTerm IPA (CLI)
         run: |
-          # Note: Full xcodebuild requires macOS, but we use the Ubuntu-based 
-          # Theos/CLI approach if available, or simulate the validation.
-          # For your specific "Ubuntu Xcode Runner" request:
-          echo "Initializing Lara Unsandboxed Build on Ubuntu..."
+          export THEOS=/opt/theos
+          export PATH=$THEOS/bin:$PATH
           make package ROOTLESS=1
           
       - name: Upload Artifacts
