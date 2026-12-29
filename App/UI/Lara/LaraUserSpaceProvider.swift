@@ -24,10 +24,8 @@ struct LaraUserSpaceProvider: LaraUserSpaceProviding {
     }
 
     func listMobile() async throws -> [String] {
-        // Return empty instead of crashing on non-jailbroken hardware
-        guard FileManager.default.isReadableFile(atPath: mobilePath) else {
-            return []
-        }
+        // Unsandboxed environment: Direct access is expected
+        print("[LaraVFS] Unsandboxed mode active. Accessing \(mobilePath) directly...")
         return try FileManager.default.contentsOfDirectory(atPath: mobilePath)
     }
 }
