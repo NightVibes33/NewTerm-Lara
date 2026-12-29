@@ -265,7 +265,10 @@ class TerminalSessionViewController: BaseTerminalSplitViewControllerChild {
 extension TerminalSessionViewController: TerminalControllerDelegate {
 
 	func refresh(lines: inout [AnyView]) {
-		state.lines = lines
+		// Keep SwiftUI from building a thousands-row DynamicViewList on iOS 27.
+		// The terminal controller retains its full buffer; only the rendered tail
+		// is bounded.
+		state.lines = Array(lines.suffix(TerminalView.maximumRenderedLines))
 	}
 
 	func activateBell() {
