@@ -92,6 +92,7 @@
 		CFBB973222B548D700585BE6 /* Fonts.plist in Resources */ = {isa = PBXBuildFile; fileRef = CFBB96FF22B548D700585BE6 /* Fonts.plist */; };
 		CFBB975622B548D700585BE6 /* Themes.plist in Resources */ = {isa = PBXBuildFile; fileRef = CFBB972322B548D700585BE6 /* Themes.plist */; };
 		CFBB975A22B5499600585BE6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CFBB975922B5499600585BE6 /* Assets.xcassets */; };
+		2C3F591A7CC5448F91132921 /* LaraUserSpaceProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3261A8473B8943F08D6AA479 /* LaraUserSpaceProvider.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -239,6 +240,7 @@
 		CFBB975922B5499600585BE6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CFBB975C22B54AA600585BE6 /* libncurses.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libncurses.tbd; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS13.0.sdk/usr/lib/libncurses.tbd; sourceTree = DEVELOPER_DIR; };
 		CFBB975E22B54AAA00585BE6 /* libcurses.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libcurses.tbd; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS13.0.sdk/usr/lib/libcurses.tbd; sourceTree = DEVELOPER_DIR; };
+		3261A8473B8943F08D6AA479 /* LaraUserSpaceProvider.swift */ = {isa = PBXFileReference; name = "LaraUserSpaceProvider.swift"; path = "LaraUserSpaceProvider.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -547,6 +549,15 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		087B5EA72D7A4588B0E9D6C6 /* Plugins */ = {
+			isa = PBXGroup;
+			children = (
+				3261A8473B8943F08D6AA479 /* LaraUserSpaceProvider.swift */,
+			);
+			name = Plugins;
+			path = undefined;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXHeadersBuildPhase section */
@@ -808,6 +819,7 @@
 				4E006D8C26F4AB71008D0BD2 /* SettingsGeneralView.swift in Sources */,
 				4E1028D1275C4BD9001A34AB /* SettingsAdvancedView.swift in Sources */,
 				4E21B0BC295545BE00494475 /* HapticController.swift in Sources */,
+				2C3F591A7CC5448F91132921 /* LaraUserSpaceProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
