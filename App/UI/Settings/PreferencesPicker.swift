@@ -24,9 +24,13 @@ struct PreferencesPicker<Label: View, ValueLabel: View, SelectionValue: Hashable
 
 	var body: some View {
 #if targetEnvironment(macCatalyst)
-		Picker(selection: selectionBinding,
-					 content: { content },
-					 label: { label })
+		if asStepper {
+			content
+		} else {
+			Picker(selection: selectionBinding,
+						 content: { content },
+						 label: { label })
+		}
 #else
 		if asStepper {
 			content
@@ -98,26 +102,26 @@ extension PreferencesPicker where Label == Text, ValueLabel == Text,
 	init(selection: Binding<SelectionValue>,
 			 label: Label,
 			 valueLabel: ValueLabel,
-			 asStepper: Bool = false) {
+			 asStepper _: Bool = true) {
 		self.selectionBinding = selection
 		self.label = label
 		let keyValueLabel = KeyValueView(title: label, value: valueLabel)
 		self.keyValueLabel = keyValueLabel
 		self.asLink = false
-		self.asStepper = asStepper
+		self.asStepper = true
 		self.content = Stepper(label: { keyValueLabel },
 													 onIncrement: {
-			let allCases = SelectionValue.allCases
+			let allCases = Array(SelectionValue.allCases)
 			if let oldIndex = allCases.firstIndex(of: selection.wrappedValue),
-				 allCases.index(oldIndex, offsetBy: 1) < allCases.endIndex {
-				selection.wrappedValue = allCases[allCases.index(oldIndex, offsetBy: 1)]
+				 oldIndex < allCases.count - 1 {
+				selection.wrappedValue = allCases[oldIndex + 1]
 			}
 		},
 													 onDecrement: {
-			let allCases = SelectionValue.allCases
+			let allCases = Array(SelectionValue.allCases)
 			if let oldIndex = allCases.firstIndex(of: selection.wrappedValue),
-				 allCases.index(oldIndex, offsetBy: -1) >= allCases.startIndex {
-				selection.wrappedValue = allCases[allCases.index(oldIndex, offsetBy: -1)]
+				 oldIndex > allCases.startIndex {
+				selection.wrappedValue = allCases[oldIndex - 1]
 			}
 		},
 													 onEditingChanged: { _ in })

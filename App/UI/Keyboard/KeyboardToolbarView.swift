@@ -193,35 +193,33 @@ struct KeyboardToolbarKeyStack: View {
 
 			delegate?.keyboardToolbarDidPressKey(key)
 		} label: {
-			switch key {
-			case .up, .down, .left, .right:
-				Image(systemName: key.key.imageName!)
+			if key.key.preferredStyle == .icons, let imageName = key.key.imageName {
+				Image(systemName: imageName)
+					.imageScale(.medium)
 					.frame(width: 14, height: 14, alignment: .center)
-					.accessibilityLabel(key.key.label)
-
-			default:
+			} else if key.key.preferredStyle != .text, let imageName = key.key.imageName {
 				VStack(alignment: .trailing, spacing: 2) {
-					HStack(spacing: 0) {
-						if let imageName = key.key.imageName,
-							 key.key.preferredStyle != .text {
-							Image(systemName: imageName)
-								.imageScale(.small)
-								.opacity(0.5)
-								.frame(width: 14, height: 14, alignment: .center)
-								.padding(.trailing, 1)
-								.accessibilityLabel(key.key.label)
-						}
-					}
-					.frame(height: 14)
-
+					Image(systemName: imageName)
+						.imageScale(.small)
+						.opacity(0.5)
+						.frame(width: 14, height: 14, alignment: .center)
+						.padding(.trailing, 1)
 					Text((key.key.glyph ?? key.key.label).localizedLowercase)
+						.lineLimit(1)
+						.minimumScaleFactor(0.75)
 				}
+			} else {
+				Text((key.key.glyph ?? key.key.label).localizedLowercase)
+					.lineLimit(1)
+					.minimumScaleFactor(0.75)
 			}
 		}
 			.buttonStyle(.keyboardKey(selected: state.toggledKeys.contains(key),
 																hasShadow: true,
 																halfHeight: halfHeight,
 																widthRatio: key.key.widthRatio))
+			.accessibilityLabel(Text(verbatim: key.key.label))
+			.accessibilityAddTraits(state.toggledKeys.contains(key) ? .isSelected : [])
 
 		if KeyboardPreferences.isKeyRepeatEnabled {
 			button

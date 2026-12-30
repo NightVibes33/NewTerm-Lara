@@ -26,7 +26,7 @@ class ActivityWrapperViewController: UIViewController {
 
 	override func didMove(toParent parent: UIViewController?) {
 		super.didMove(toParent: parent)
-		parent?.view.backgroundColor = .clear
+		view.backgroundColor = .clear
 	}
 
 	func update() {
@@ -35,12 +35,9 @@ class ActivityWrapperViewController: UIViewController {
 			// subsequent presentations on macOS…
 			activityViewController = UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
 			activityViewController!.popoverPresentationController?.sourceView = view
-			activityViewController!.popoverPresentationController?.sourceRect = CGRect(x: view.center.x,
-																																								 y: 0,
-																																								 width: 0,
-																																								 height: view.frame.size.height)
-			activityViewController!.completionWithItemsHandler = { _, _, _, _ in
-				self.completion()
+			activityViewController!.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+			activityViewController!.completionWithItemsHandler = { [weak self] _, _, _, _ in
+				self?.completion()
 			}
 			present(activityViewController!, animated: true, completion: nil)
 		} else if !isPresented && activityViewController != nil {

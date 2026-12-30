@@ -16,6 +16,11 @@ class LogoHeaderView: UIView {
 
 	private var titleTypingTimer: Timer?
 	private var blockBlinkTimer: Timer?
+	private let nameLabel = UILabel()
+	private let blockView = UIView()
+	private let titleString = "NewTerm"
+	private var didShowTitle = false
+	private let outerMargins: CGFloat = 12
 
 	override init(frame: CGRect) {
 		super.init(frame: frame)
@@ -28,16 +33,19 @@ class LogoHeaderView: UIView {
 		let iconImageView = UIImageView(image: UIImage(named: "app-icon-big"))
 		iconImageView.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-		let nameLabel = UILabel()
 		nameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 		let nameFont = UIFont.systemFont(ofSize: 40, weight: .semibold)
-		let fontDescriptor = nameFont.fontDescriptor.withDesign(.rounded)!
+		let fontDescriptor = nameFont.fontDescriptor.withDesign(.rounded) ?? nameFont.fontDescriptor
 		nameLabel.font = UIFont(descriptor: fontDescriptor, size: 40)
 		nameLabel.textColor = .logoName
-		nameLabel.text = ""
+		nameLabel.text = titleString
+		nameLabel.isAccessibilityElement = true
+		nameLabel.accessibilityLabel = titleString
+		nameLabel.adjustsFontSizeToFitWidth = true
+		nameLabel.minimumScaleFactor = 0.6
 
-		let blockView = UIView()
 		blockView.backgroundColor = .logoCursor
+		blockView.isAccessibilityElement = false
 
 		let nameStackView = UIStackView(arrangedSubviews: [ nameLabel, blockView ])
 		nameStackView.axis = .horizontal
@@ -54,15 +62,14 @@ class LogoHeaderView: UIView {
 		stackView.spacing = 20
 		containerView.addSubview(stackView)
 
-		let titleString = "NewTerm"
 		nameAttributedString = NSAttributedString(string: titleString,
 																							attributes: [
-																								.font: nameLabel.font!
+																								.font: UIFont(descriptor: fontDescriptor, size: 40)
 																							])
 		iconWidthConstraint = iconImageView.widthAnchor.constraint(lessThanOrEqualToConstant: 0)
 
 		let topSuperOffset: CGFloat = 10000
-		let outerMargins: CGFloat = self.hasOuterMargins ? 15 : 0
+		let outerMargins = self.outerMargins
 
 		NSLayoutConstraint.activate([
 			containerView.topAnchor.constraint(equalTo: self.topAnchor, constant: -topSuperOffset),
@@ -83,21 +90,43 @@ class LogoHeaderView: UIView {
 			blockView.widthAnchor.constraint(equalTo: blockView.heightAnchor, multiplier: 0.5)
 		])
 
-		Timer.scheduledTimer(withTimeInterval: 0.1, repeats: false) { _ in
-			var i = 0
+		NotificationCenter.default.addObserver(self, selector: #selector(refreshAnimation), name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
+	}
 
-			self.titleTypingTimer = Timer.scheduledTimer(withTimeInterval: 0.225, repeats: true) { timer in
-				nameLabel.text! += String(titleString[titleString.index(titleString.startIndex, offsetBy: i)])
-				i += 1
+	override func didMoveToWindow() {
+		super.didMoveToWindow()
+		refreshAnimation()
+	}
 
-				if i == titleString.count {
+	@objc private func refreshAnimation() {
+		titleTypingTimer?.invalidate()
+		titleTypingTimer = nil
+		blockBlinkTimer?.invalidate()
+		blockBlinkTimer = nil
+		blockView.alpha = 1
+		guard window != nil else { return }
+		let reduceMotion = UIAccessibility.isReduceMotionEnabled
+		if !didShowTitle && !reduceMotion {
+			didShowTitle = true
+			nameLabel.text = ""
+			var count = 0
+			titleTypingTimer = Timer.scheduledTimer(withTimeInterval: 0.225, repeats: true) { [weak self] timer in
+				guard let self = self, self.window != nil else { timer.invalidate(); return }
+				count += 1
+				self.nameLabel.text = String(self.titleString.prefix(count))
+				if count >= self.titleString.count {
 					timer.invalidate()
+					self.titleTypingTimer = nil
 				}
 			}
-
-			self.blockBlinkTimer = Timer.scheduledTimer(withTimeInterval: 0.8, repeats: true) { _ in
-				blockView.alpha = blockView.alpha == 1 ? 0 : 1
-			}
+		} else {
+			nameLabel.text = titleString
+			didShowTitle = true
+		}
+		guard !reduceMotion else { return }
+		blockBlinkTimer = Timer.scheduledTimer(withTimeInterval: 0.8, repeats: true) { [weak self] timer in
+			guard let self = self, self.window != nil else { timer.invalidate(); return }
+			self.blockView.alpha = self.blockView.alpha == 1 ? 0 : 1
 		}
 	}
 
@@ -112,12 +141,13 @@ class LogoHeaderView: UIView {
 																											options: [],
 																											context: nil)
 		let nameWidth = abs(nameFrame.origin.x) + nameFrame.size.width.rounded(.up)
-		iconWidthConstraint.constant = min(96, frame.size.width - nameWidth - (nameFrame.size.height * 0.5) - 4 - (20 * 3) - (self.hasOuterMargins ? 15 * 2 : 0))
+		let available = bounds.width - nameWidth - (nameFrame.size.height * 0.5) - 4 - (20 * 3) - outerMargins * 2
+		let width = max(0, min(96, available))
+		if iconWidthConstraint.constant != width { iconWidthConstraint.constant = width }
 	}
 
-	private var hasOuterMargins: Bool { (window?.screen ?? UIScreen.main).bounds.size.width > 400 }
-
 	deinit {
+		NotificationCenter.default.removeObserver(self)
 		titleTypingTimer?.invalidate()
 		blockBlinkTimer?.invalidate()
 	}

@@ -78,5 +78,23 @@
 	<!-- Settings option to use the operating system’s locale. %@ is the user’s operating system language. -->
 	<key>LOCALE_SYSTEM</key>
 	<string>系統語言： %@</string>
+	<key>License &amp; Acknowledgements</key>
+	<string>授權與致謝</string>
+	<key>Unable to load acknowledgements.</key>
+	<string>無法載入致謝資訊。</string>
+	<key>No sponsors are currently listed.</key>
+	<string>目前沒有列出的贊助者。</string>
+	<key>Unable to load sponsors.</key>
+	<string>無法載入贊助者。</string>
+	<key>Retry</key>
+	<string>重試</string>
+	<key>Loading sponsors…</key>
+	<string>正在載入贊助者…</string>
+	<key>Terminal Bell</key>
+	<string>終端機鈴聲</string>
+	<key>Split Divider</key>
+	<string>分割線</string>
+	<key>Resize adjacent panes</key>
+	<string>調整相鄰窗格大小</string>
 </dict>
 </plist>

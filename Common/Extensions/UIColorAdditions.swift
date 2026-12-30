@@ -45,52 +45,32 @@ public extension UIColor {
 	/// type. The color information represented by this object is in the device RGB colorspace.
 	/// - see: `propertyListValue`
 	@nonobjc convenience init?(propertyListValue: ColorPropertyListValue?) {
-		if let array = propertyListValue as? [Int], array.count == 3 || array.count == 4 {
-			let floats = array.map { CGFloat($0) }
-			self.init(red: floats[0] / 255,
-								green: floats[1] / 255,
-								blue: floats[2] / 255,
-								alpha: array.count == 4 ? floats[3] : 1)
+		if let array = propertyListValue as? [Int] {
+			guard (array.count == 3 || array.count == 4), array.allSatisfy({ (0...255).contains($0) }) else { return nil }
+			self.init(red: CGFloat(array[0]) / 255, green: CGFloat(array[1]) / 255,
+								blue: CGFloat(array[2]) / 255, alpha: array.count == 4 ? CGFloat(array[3]) / 255 : 1)
 			return
-		} else if var string = propertyListValue as? String {
-			if string.count == 4 || string.count == 5 {
-				let r = String(repeating: string[string.index(string.startIndex, offsetBy: 1)], count: 2)
-				let g = String(repeating: string[string.index(string.startIndex, offsetBy: 2)], count: 2)
-				let b = String(repeating: string[string.index(string.startIndex, offsetBy: 3)], count: 2)
-				let a = string.count == 5 ? String(repeating: string[string.index(string.startIndex, offsetBy: 4)], count: 2) : "FF"
-				string = String(format: "%@%@%@%@", r, g, b, a)
-			}
-
-			var hex: UInt64 = 0
-			let scanner = Scanner(string: string)
-			guard scanner.scanString("#") != nil,
-						scanner.scanHexInt64(&hex) else {
-							return nil
-						}
-
-
-			if string.count == 9 {
-				self.init(red: CGFloat((hex & 0xFF000000) >> 24) / 255,
-									green: CGFloat((hex & 0x00FF0000) >> 16) / 255,
-									blue: CGFloat((hex & 0x0000FF00) >> 8) / 255,
-									alpha: CGFloat((hex & 0x000000FF) >> 0) / 255)
-				return
-			} else {
-				var alpha: Float = 1
-				if scanner.scanString(":") != nil {
-					// Continue scanning to get the alpha component.
-					alpha = scanner.scanFloat() ?? 1
-				}
-
-				self.init(red: CGFloat((hex & 0xFF0000) >> 16) / 255,
-									green: CGFloat((hex & 0x00FF00) >> 8) / 255,
-									blue: CGFloat((hex & 0x0000FF) >> 0) / 255,
-									alpha: CGFloat(alpha))
-				return
-			}
 		}
-
-		return nil
+		guard let string = propertyListValue as? String else { return nil }
+		let parts = string.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+		guard let first = parts.first, first.hasPrefix("#") else { return nil }
+		var hex = String(first.dropFirst())
+		guard [3, 4, 6, 8].contains(hex.utf8.count), hex.utf8.allSatisfy({ (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) }) else { return nil }
+		let hasAlpha = hex.utf8.count == 4 || hex.utf8.count == 8
+		if hex.utf8.count <= 4 { hex = hex.reduce(into: "") { $0.append($1); $0.append($1) } }
+		guard let packed = UInt64(hex, radix: 16) else { return nil }
+		var alpha: CGFloat = 1
+		if hasAlpha {
+			guard parts.count == 1 else { return nil }
+			alpha = CGFloat(packed & 255) / 255
+		} else if parts.count == 2 {
+			guard let value = Double(parts[1]), value.isFinite, (0...1).contains(value) else { return nil }
+			alpha = CGFloat(value)
+		}
+		let rgb = hasAlpha ? packed >> 8 : packed
+		self.init(red: CGFloat((rgb >> 16) & 255) / 255,
+							green: CGFloat((rgb >> 8) & 255) / 255,
+							blue: CGFloat(rgb & 255) / 255, alpha: alpha)
 	}
 
 }

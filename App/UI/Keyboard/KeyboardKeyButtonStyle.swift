@@ -13,11 +13,12 @@ struct KeyboardKeyButtonStyle: ButtonStyle {
 	var shadow = false
 	var halfHeight = false
 	var widthRatio: CGFloat?
+	@ScaledMetric(relativeTo: .caption) private var baseFontSize: CGFloat = 15
 
 	func makeBody(configuration: Configuration) -> some View {
 		var height: CGFloat = 45
 		let width = widthRatio == nil ? nil : height * widthRatio! * (isBigDevice ? 1.3 : 1)
-		var fontSize: CGFloat = isBigDevice ? 18 : 15
+		var fontSize: CGFloat = min(20, baseFontSize * (isBigDevice ? 1.2 : 1))
 		var cornerRadius: CGFloat = isBigDevice ? 6 : 4
 		if halfHeight {
 			height = (height / 2) - 1
@@ -38,11 +39,12 @@ struct KeyboardKeyButtonStyle: ButtonStyle {
 			configuration.label
 				.font(.system(size: fontSize, weight: .regular).monospacedDigit())
 				.padding(.horizontal, halfHeight ? 2 : 8)
-				.padding(.vertical, halfHeight ? 0 : 6)
+				.padding(.vertical, halfHeight ? 0 : 3)
 				.foregroundColor(selected && !configuration.isPressed ? .black : .white)
 		}
 			.frame(minWidth: height, maxWidth: width)
 			.frame(height: height)
+			.contentShape(Rectangle())
 			.background(
 				backgroundColor
 					.cornerRadius(cornerRadius)

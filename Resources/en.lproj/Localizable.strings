@@ -78,5 +78,23 @@ You may need to review startup scripts or reinstall core packages to fix this is
 	<!-- Settings option to use the operating system’s locale. %@ is the user’s operating system language. -->
 	<key>LOCALE_SYSTEM</key>
 	<string>System Language: %@</string>
+	<key>License &amp; Acknowledgements</key>
+	<string>License &amp; Acknowledgements</string>
+	<key>Unable to load acknowledgements.</key>
+	<string>Unable to load acknowledgements.</string>
+	<key>No sponsors are currently listed.</key>
+	<string>No sponsors are currently listed.</string>
+	<key>Unable to load sponsors.</key>
+	<string>Unable to load sponsors.</string>
+	<key>Retry</key>
+	<string>Retry</string>
+	<key>Loading sponsors…</key>
+	<string>Loading sponsors…</string>
+	<key>Terminal Bell</key>
+	<string>Terminal Bell</string>
+	<key>Split Divider</key>
+	<string>Split Divider</string>
+	<key>Resize adjacent panes</key>
+	<string>Resize adjacent panes</string>
 </dict>
 </plist>

@@ -13,8 +13,11 @@ struct SettingsAboutView: View {
 	var windowScene: UIWindowScene?
 
 	private let version: String = {
-		let info = Bundle.main.infoDictionary!
-		return "\(info["CFBundleShortVersionString"] as! String) (\(info["CFBundleVersion"] as! String))"
+		let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+		let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+		let parts = [short, build].compactMap { $0 }.filter { !$0.isEmpty }
+		if parts.count == 2 { return "\(parts[0]) (\(parts[1]))" }
+		return parts.first ?? ""
 	}()
 
 	@State private var showingAcknowledgements = false
@@ -23,7 +26,7 @@ struct SettingsAboutView: View {
 	var body: some View {
 		var supportURL = URLComponents(string: "mailto:support@hbang.ws")!
 		supportURL.queryItems = [
-			URLQueryItem(name: "subject", value: "NewTerm \(version) – Support")
+			URLQueryItem(name: "subject", value: version.isEmpty ? "NewTerm – Support" : "NewTerm \(version) – Support")
 		]
 
 		let guts = ScrollView {
@@ -32,15 +35,15 @@ struct SettingsAboutView: View {
 					.frame(height: 200)
 					.ignoresSafeArea()
 
-				Text("NewTerm \(version)")
+				Text(version.isEmpty ? "NewTerm" : "NewTerm \(version)")
 					.padding(EdgeInsets(top: 15, leading: 15, bottom: 15, trailing: 15))
-					.font(.system(size: 16, weight: .semibold))
+					.font(.headline)
 
 				VStack(alignment: .leading, spacing: 15) {
 					Text("This is a beta — thanks for trying it out! If you find any issues, please let us know.")
 						.fixedSize(horizontal: false, vertical: true)
 						.padding(EdgeInsets(top: 5, leading: 15, bottom: 5, trailing: 15))
-						.font(.system(size: 14))
+						.font(.subheadline)
 
 					Link(destination: supportURL.url!,
 							 label: { Label(title: { Text("Email Support") },
@@ -53,7 +56,7 @@ struct SettingsAboutView: View {
 					SponsorsView()
 						.fixedSize(horizontal: false, vertical: true)
 						.padding(EdgeInsets(top: 5, leading: 15, bottom: 5, trailing: 15))
-						.font(.system(size: 14))
+						.font(.subheadline)
 
 					Link(destination: URL(string: "https://hashbang.productions/donate/")!,
 							 label: { Label(title: { Text("Support NewTerm Development") },
@@ -77,8 +80,8 @@ struct SettingsAboutView: View {
 											 label: {
 					HStack {
 						Spacer()
-						Text("License & Acknowlegements")
-							.font(.system(size: 12))
+						Text("License & Acknowledgements")
+							.font(.footnote)
 							.buttonStyle(PlainButtonStyle())
 						Spacer()
 					}
@@ -97,7 +100,7 @@ struct SettingsAboutView: View {
 							.foregroundColor(.secondary)
 							.padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
 							.multilineTextAlignment(.center)
-							.font(.system(size: 12, weight: .regular))
+							.font(.footnote)
 					}
 				})
 					.buttonStyle(PlainButtonStyle())
@@ -105,11 +108,11 @@ struct SettingsAboutView: View {
 
 				Text("Dedicated to Dennis Bednarz (2000 – 2019), a friend and visionary of the iOS community taken from us too soon.")
 					.fixedSize(horizontal: false, vertical: true)
-					.frame(width: 260)
+					.frame(maxWidth: 320)
 					.foregroundColor(.secondary)
 					.padding(15)
 					.multilineTextAlignment(.center)
-					.font(.system(size: 12, weight: .regular))
+					.font(.footnote)
 			}
 		}
 

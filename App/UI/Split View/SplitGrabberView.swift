@@ -19,6 +19,7 @@ class SplitGrabberView: UIView {
 	private(set) var axis: NSLayoutConstraint.Axis
 	weak var delegate: SplitGrabberViewDelegate?
 
+	private let pillContainerView = UIView()
 	private var pillView: UIView!
 
 	init(axis: NSLayoutConstraint.Axis) {
@@ -27,7 +28,6 @@ class SplitGrabberView: UIView {
 
 		backgroundColor = .black
 
-		let pillContainerView = UIView()
 		pillContainerView.translatesAutoresizingMaskIntoConstraints = false
 		addSubview(pillContainerView)
 
@@ -70,21 +70,50 @@ class SplitGrabberView: UIView {
 			pillContainerView.centerYAnchor.constraint(equalTo: self.centerYAnchor)
 		])
 
-		// Mac: Entire bar is a grabber.
-		// iOS: Just the pill is a grabber.
-		// Matches expected behaviour of split views on each platform.
-		#if targetEnvironment(macCatalyst)
-		let grabbyView = self
-		#else
-		let grabbyView = pillContainerView
-		#endif
-		grabbyView.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(self.panGestureRecognizerFired)))
+		// Mac uses the whole divider; iOS uses an expanded pill-sized hit area.
+		addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(self.panGestureRecognizerFired)))
+		isAccessibilityElement = true
+		accessibilityLabel = NSLocalizedString("Split Divider", comment: "Accessible split-view divider")
+		accessibilityHint = NSLocalizedString("Resize adjacent panes", comment: "Split-view divider accessibility hint")
+		accessibilityTraits.insert(.adjustable)
 
 		#if targetEnvironment(macCatalyst)
 		addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(self.hoverGestureRecognizerFired)))
 		#endif
 
 		pillContainerView.addInteraction(UIPointerInteraction(delegate: self))
+	}
+
+	private var expandedPillHitRect: CGRect {
+		let rect = convert(pillContainerView.bounds, from: pillContainerView)
+		return rect.insetBy(dx: -max(0, (44 - rect.width) / 2),
+											 dy: -max(0, (44 - rect.height) / 2))
+	}
+
+	override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+		#if targetEnvironment(macCatalyst)
+		return super.point(inside: point, with: event)
+		#else
+		guard pillContainerView.superview === self else {
+			return super.point(inside: point, with: event)
+		}
+		return expandedPillHitRect.contains(point)
+		#endif
+	}
+
+	override func accessibilityIncrement() {
+		accessibilityResize(by: 24)
+	}
+
+	override func accessibilityDecrement() {
+		accessibilityResize(by: -24)
+	}
+
+	private func accessibilityResize(by translation: CGFloat) {
+		guard let delegate = delegate else { return }
+		delegate.splitGrabberViewDidBeginDragging(self)
+		delegate.splitGrabberView(self, splitDidChange: translation)
+		delegate.splitGrabberViewDidCommit(self)
 	}
 
 	required init?(coder: NSCoder) {

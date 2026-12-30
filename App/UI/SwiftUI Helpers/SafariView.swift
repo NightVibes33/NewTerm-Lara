@@ -94,8 +94,15 @@ public extension SafariView.Configuration {
 
 extension SafariView: View {
 
+	private struct BrowserIdentity: Hashable {
+		let url: URL
+		let readerMode: Bool
+		let barCollapsing: Bool
+	}
+
 	public var body: some View {
 		Representable(parent: self)
+			.id(BrowserIdentity(url: url, readerMode: configuration.entersReaderIfAvailable, barCollapsing: configuration.barCollapsingEnabled))
 			.edgesIgnoringSafeArea(.all)
 	}
 

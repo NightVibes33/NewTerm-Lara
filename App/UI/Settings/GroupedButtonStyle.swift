@@ -30,6 +30,7 @@ struct GroupedButtonStyle: ButtonStyleSuperclass {
 				.foregroundColor(.systemGray2)
 				.fontWeight(.semibold)
 				.imageScale(.small)
+				.accessibilityHidden(true)
 		}
 		.padding([.top, .bottom], 7)
 		.padding([.leading, .trailing], 15)

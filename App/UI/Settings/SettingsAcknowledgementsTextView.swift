@@ -13,10 +13,14 @@ struct SettingsAcknowledgementsTextViewRepresentable: UIViewRepresentable {
 	func makeUIView(context: Context) -> UITextView {
 		let textView = UITextView()
 		textView.isEditable = false
+		textView.font = .preferredFont(forTextStyle: .body)
+		textView.adjustsFontForContentSizeCategory = true
+		textView.textColor = .label
 
-		// None of these should ever fail. If they do, we may as well just crash.
-		let url = Bundle.main.url(forResource: "acknowledgements", withExtension: "html")!
-		let data = try! Data(contentsOf: url)
+		guard let url = Bundle.main.url(forResource: "acknowledgements", withExtension: "html"), let data = try? Data(contentsOf: url) else {
+			textView.text = NSLocalizedString("Unable to load acknowledgements.", comment: "Acknowledgements resource missing")
+			return textView
+		}
 
 		let preamble = """
 		<!DOCTYPE html>
@@ -24,7 +28,7 @@ struct SettingsAcknowledgementsTextViewRepresentable: UIViewRepresentable {
 		<head>
 			<meta charset="utf-8">
 			<style>
-			html { font: -apple-system-body; -webkit-text-size-adjust: none; }
+			html { font: -apple-system-body; }
 			body { font-size: 0.9em; }
 			.preamble { font-size: 0.92em; text-align: center; }
 			</style>
@@ -37,22 +41,28 @@ struct SettingsAcknowledgementsTextViewRepresentable: UIViewRepresentable {
 			</p>
 			<p class="preamble"></p>
 		"""
-			.data(using: .utf8)!
-		let postamble = "</body></html>".data(using: .utf8)!
+			.data(using: .utf8) ?? Data()
+		let postamble = Data("</body></html>".utf8)
 		let html = preamble + data + postamble
 
-		let attachment = NSTextAttachment(image: UIImage(named: "app-icon-basic")!)
-		let attachmentAttributedString = NSMutableAttributedString(attachment: attachment)
-		let paragraphStyle = NSMutableParagraphStyle()
-		paragraphStyle.alignment = .center
-		paragraphStyle.paragraphSpacing = 15
-		attachmentAttributedString.addAttribute(.paragraphStyle, value: paragraphStyle, range: NSMakeRange(0, attachmentAttributedString.length))
-
 		let attributedString = NSMutableAttributedString()
-		attributedString.append(attachmentAttributedString)
-		attributedString.mutableString.append("\n")
+		if let image = UIImage(named: "app-icon-basic") {
+			let attachmentAttributedString = NSMutableAttributedString(attachment: NSTextAttachment(image: image))
+			let paragraphStyle = NSMutableParagraphStyle()
+			paragraphStyle.alignment = .center
+			paragraphStyle.paragraphSpacing = 15
+			attachmentAttributedString.addAttribute(.paragraphStyle, value: paragraphStyle, range: NSRange(location: 0, length: attachmentAttributedString.length))
+			attributedString.append(attachmentAttributedString)
+			attributedString.mutableString.append("\n")
+		}
 
-		let completion = { (htmlAttributedString: NSAttributedString) in
+		let completion = { [weak textView] (htmlAttributedString: NSAttributedString?) in
+			guard let textView = textView else { return }
+			guard let htmlAttributedString = htmlAttributedString else {
+				let message = NSLocalizedString("Unable to load acknowledgements.", comment: "Acknowledgements HTML parsing failed")
+				textView.text = [message, String(data: data, encoding: .utf8)].compactMap { $0 }.joined(separator: "\n\n")
+				return
+			}
 			attributedString.append(htmlAttributedString)
 			attributedString.addAttribute(.foregroundColor, value: UIColor.label, range: NSMakeRange(0, attributedString.length))
 
@@ -62,7 +72,7 @@ struct SettingsAcknowledgementsTextViewRepresentable: UIViewRepresentable {
 				guard let value = value as? NSParagraphStyle else {
 					return
 				}
-				let paragraphStyle = value.mutableCopy() as! NSMutableParagraphStyle
+				guard let paragraphStyle = value.mutableCopy() as? NSMutableParagraphStyle else { return }
 				paragraphStyle.paragraphSpacing = max(paragraphStyle.paragraphSpacing, 6)
 				attributedString.addAttribute(.paragraphStyle, value: paragraphStyle, range: range)
 			}
@@ -72,11 +82,11 @@ struct SettingsAcknowledgementsTextViewRepresentable: UIViewRepresentable {
 		}
 
 		if #available(iOS 14, *) {
-			NSMutableAttributedString.loadFromHTML(data: html, options: [:]) { htmlAttributedString, _, _ in
-				completion(htmlAttributedString!)
+			NSMutableAttributedString.loadFromHTML(data: html, options: [:]) { htmlAttributedString, _, error in
+				DispatchQueue.main.async { completion(error == nil ? htmlAttributedString : nil) }
 			}
 		} else {
-			completion(try! NSMutableAttributedString(data: html,
+			completion(try? NSMutableAttributedString(data: html,
 																								options: [
 																									.documentType: NSAttributedString.DocumentType.html
 																								],
