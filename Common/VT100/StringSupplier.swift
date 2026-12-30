@@ -6,14 +6,8 @@
 //
 
 import Foundation
+import UIKit
 import SwiftTerm
-import SwiftUI
-
-fileprivate extension View {
-	static func + (lhs: Self, rhs: some View) -> AnyView {
-		AnyView(ViewBuilder.buildBlock(lhs, AnyView(rhs)))
-	}
-}
 
 open class StringSupplier {
 
@@ -24,62 +18,68 @@ open class StringSupplier {
 
 	public init() {}
 
-	public func attributedString(forScrollInvariantRow row: Int) -> AnyView {
+	/// Builds one flat attributed string for a terminal row.
+	///
+	/// The old implementation returned an AnyView containing an HStack and one
+	/// SwiftUI view per colour run. On iOS 27 that puts the terminal's entire
+	/// scrollback inside AttributeGraph's DynamicViewList and can recurse until
+	/// the main-thread stack guard is hit. Keeping the row as data lets the UIKit
+	/// surface render the same colours without creating a SwiftUI view tree.
+	public func attributedString(forScrollInvariantRow row: Int) -> NSAttributedString {
 		guard let terminal = terminal else {
-			fatalError()
+			return NSAttributedString(string: "")
 		}
 
 		guard let line = terminal.getScrollInvariantLine(row: row) else {
-			return AnyView(EmptyView())
+			return NSAttributedString(string: "")
 		}
 
 		let cursorPosition = terminal.getCursorLocation()
 		let scrollbackRows = terminal.getTopVisibleRow()
+		let renderedColumnCount = min(terminal.cols, 512)
 
 		var lastAttribute = Attribute.empty
-		var views = [AnyView]()
 		var buffer = ""
-		// Guard against a malformed or transiently enormous terminal width.
-		// The old reduction below could create a deeply recursive AnyView tree.
-		let renderedColumnCount = min(terminal.cols, 512)
+		let result = NSMutableAttributedString()
+
 		for j in 0..<renderedColumnCount {
 			let data = line[j]
-			let isCursor = cursorVisible && row - scrollbackRows == cursorPosition.y && j == cursorPosition.x
+			let isCursor = cursorVisible
+				&& row - scrollbackRows == cursorPosition.y
+				&& j == cursorPosition.x
 
 			if isCursor || lastAttribute != data.attribute {
-				// Finish up the last run by appending it to the attributed string, then reset for the
-				// next run.
-				views.append(text(buffer, attribute: lastAttribute))
+				append(buffer,
+						attribute: lastAttribute,
+						isCursor: false,
+						to: result)
 				lastAttribute = data.attribute
-				buffer.removeAll()
+				buffer.removeAll(keepingCapacity: true)
 			}
 
 			let character = data.getCharacter()
 			buffer.append(character == "\0" ? " " : character)
 
 			if isCursor {
-				// We may need to insert a space for the cursor to show up.
-				if buffer.isEmpty {
-					buffer.append(" ")
-				}
-
-				views.append(text(buffer, attribute: lastAttribute, isCursor: true))
-				buffer.removeAll()
+				append(buffer,
+						attribute: lastAttribute,
+						isCursor: true,
+						to: result)
+				buffer.removeAll(keepingCapacity: true)
 			}
 		}
 
-		// Append the final run
-		views.append(text(buffer, attribute: lastAttribute))
-
-		return AnyView(HStack(alignment: .firstTextBaseline, spacing: 0) {
-			// Keep segments as a flat dynamic list; never build a nested reduce tree.
-			ForEach(0..<views.count) { index in
-				views[index]
-			}
-		})
+		append(buffer,
+				attribute: lastAttribute,
+				isCursor: false,
+				to: result)
+		return result
 	}
 
-	private func text(_ run: String, attribute: Attribute, isCursor: Bool = false) -> AnyView {
+	private func append(_ run: String,
+						attribute: Attribute,
+						isCursor: Bool,
+						to result: NSMutableAttributedString) {
 		var fgColor = attribute.fg
 		var bgColor = attribute.bg
 
@@ -94,39 +94,44 @@ open class StringSupplier {
 		}
 
 		let foreground = colorMap?.color(for: fgColor,
-																		 isForeground: true,
-																		 isBold: attribute.style.contains(.bold),
-																		 isCursor: isCursor)
+																 isForeground: true,
+																 isBold: attribute.style.contains(.bold),
+																 isCursor: isCursor)
 		let background = colorMap?.color(for: bgColor,
-																		 isForeground: false,
-																		 isCursor: isCursor)
+																 isForeground: false,
+																 isCursor: isCursor)
 
-		let font: UIFont?
-		if attribute.style.contains(.bold) || attribute.style.contains(.blink) {
-			font = attribute.style.contains(.italic) ? fontMetrics?.boldItalicFont : fontMetrics?.boldFont
-		} else if attribute.style.contains(.dim) {
-			font = attribute.style.contains(.italic) ? fontMetrics?.lightItalicFont : fontMetrics?.lightFont
-		} else {
-			font = attribute.style.contains(.italic) ? fontMetrics?.italicFont : fontMetrics?.regularFont
+			let font: UIFont
+			if attribute.style.contains(.bold) || attribute.style.contains(.blink) {
+				font = attribute.style.contains(.italic)
+					? fontMetrics?.boldItalicFont ?? UIFont.monospacedSystemFont(ofSize: 12, weight: .bold)
+					: fontMetrics?.boldFont ?? UIFont.monospacedSystemFont(ofSize: 12, weight: .bold)
+			} else if attribute.style.contains(.dim) {
+				font = attribute.style.contains(.italic)
+					? fontMetrics?.lightItalicFont ?? UIFont.monospacedSystemFont(ofSize: 12, weight: .light)
+					: fontMetrics?.lightFont ?? UIFont.monospacedSystemFont(ofSize: 12, weight: .light)
+			} else {
+				font = attribute.style.contains(.italic)
+					? fontMetrics?.italicFont ?? UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+					: fontMetrics?.regularFont ?? UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+			}
+
+		var attributes: [NSAttributedString.Key: Any] = [
+			.font: font,
+			.foregroundColor: foreground ?? UIColor.white,
+			.backgroundColor: background ?? UIColor.black
+		]
+
+		if attribute.style.contains(.underline) {
+			attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
+		}
+		if attribute.style.contains(.crossedOut) {
+			attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
 		}
 
-		let width = CGFloat(run.unicodeScalars.reduce(0, { $0 + UnicodeUtil.columnWidth(rune: $1) })) * (fontMetrics?.width ?? 0)
-
-		return AnyView(
-			Text(run)
-				// Text attributes
-				.foregroundColor(Color(foreground ?? .white))
-				.font(Font(font ?? .monospacedSystemFont(ofSize: 12, weight: .regular)))
-				.underline(attribute.style.contains(.underline))
-				.strikethrough(attribute.style.contains(.crossedOut))
-				.tracking(0)
-				// View attributes
-				.allowsTightening(false)
-				.lineLimit(1)
-				.background(Color(background ?? .black))
-				.frame(width: width)
-				.fixedSize(horizontal: false, vertical: true)
-		)
+		if !run.isEmpty {
+			result.append(NSAttributedString(string: run, attributes: attributes))
+		}
 	}
 
 }
