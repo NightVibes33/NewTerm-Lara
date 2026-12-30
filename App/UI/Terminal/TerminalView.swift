@@ -21,9 +21,10 @@ struct TerminalView: View {
 	static let horizontalSpacing: CGFloat = isBigDevice ? 3 : 0
 	static let verticalSpacing: CGFloat = isBigDevice ? 2 : 0
 
-	// iOS 27 can recurse through one DynamicViewList frame per terminal row.
-	// Keep the SwiftUI view tree bounded while the terminal buffer remains intact.
-	static let maximumRenderedLines = 512
+	// iOS 27's AttributeGraph can exhaust the main-thread stack while laying out
+	// a large terminal DynamicViewList. Keep the rendered tail conservative; the
+	// TerminalController still retains its full scrollback buffer.
+	static let maximumRenderedLines = 64
 
 	@EnvironmentObject private var state: TerminalState
 
@@ -32,7 +33,7 @@ struct TerminalView: View {
 			ScrollView(.vertical, showsIndicators: true) {
 				LazyVStack(alignment: .leading, spacing: 0) {
 					// The Range<Int> overload supplies row identity without the old
-					// zip/.id chain, and refresh() bounds this collection to 512 rows.
+					// zip/.id chain. refresh() bounds this collection to 64 rows.
 					ForEach(0..<state.lines.count) { index in
 						state.lines[index]
 					}
