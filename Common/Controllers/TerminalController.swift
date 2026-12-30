@@ -7,12 +7,11 @@
 //
 
 import UIKit
-import SwiftUI
 import SwiftTerm
 import os.log
 
 public protocol TerminalControllerDelegate: AnyObject {
-	func refresh(lines: inout [AnyView])
+	func refresh(lines: [NSAttributedString])
 	func activateBell()
 	func titleDidChange(_ title: String?, isDirty: Bool, hasBell: Bool)
 	func currentFileDidChange(_ url: URL?, inWorkingDirectory workingDirectoryURL: URL?)
@@ -41,7 +40,7 @@ public class TerminalController {
 	private var subProcess: SubProcess?
 	private var subProcessFailureError: Error?
 	private let stringSupplier = StringSupplier()
-	private var lines = [AnyView]()
+	private var lines = [NSAttributedString]()
 
 	private var processLaunchDate: Date?
 	private var updateTimer: CADisplayLink?
@@ -250,7 +249,7 @@ public class TerminalController {
 			// scrollInvariantRows - 1 removal left an extra row in the view model.
 			let requiredLineCount = max(updateRange.endY + 1, scrollInvariantRows)
 			while self.lines.count < requiredLineCount {
-				self.lines.append(AnyView(EmptyView()))
+				self.lines.append(NSAttributedString(string: ""))
 			}
 
 			// Update lines that changed
@@ -268,8 +267,9 @@ public class TerminalController {
 
 			self.lastCursorLocation = cursorLocation
 
+			let renderedLines = self.lines
 			DispatchQueue.main.async {
-				self.delegate?.refresh(lines: &self.lines)
+				self.delegate?.refresh(lines: renderedLines)
 
 				if !self.isVisible && !self.isDirty {
 					self.isDirty = true
