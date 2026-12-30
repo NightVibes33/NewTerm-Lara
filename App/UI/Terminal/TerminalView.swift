@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import SwiftUI
 import NewTermCommon
 
 /// State shared by the terminal controller and its UIKit surface.
@@ -98,5 +99,31 @@ final class TerminalHostingView: UIView {
 		if let isSplitViewResizing = isSplitViewResizing {
 			alpha = isSplitViewResizing ? 0.6 : 1
 		}
+	}
+}
+
+/// Lightweight preview used by the theme and font settings screens.
+///
+/// This is intentionally a static SwiftUI sample. The live terminal session
+/// uses TerminalHostingView above and never creates a SwiftUI row tree.
+struct TerminalSampleView: View {
+	private let fontMetrics: FontMetrics
+	private let colorMap: ColorMap
+
+	init(fontMetrics: FontMetrics = FontMetrics(font: AppFont(), fontSize: 12),
+		 colorMap: ColorMap = ColorMap(theme: AppTheme())) {
+		self.fontMetrics = fontMetrics
+		self.colorMap = colorMap
+	}
+
+	var body: some View {
+		Text("$ newterm\nLara terminal preview\n$ echo ready")
+			.font(Font(fontMetrics.regularFont))
+			.foregroundColor(Color(colorMap.foreground))
+			.frame(maxWidth: .infinity,
+				   minHeight: 120,
+				   alignment: .topLeading)
+			.padding(12)
+			.background(Color(colorMap.background))
 	}
 }
