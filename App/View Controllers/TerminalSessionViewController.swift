@@ -194,8 +194,8 @@ class TerminalSessionViewController: BaseTerminalSplitViewControllerChild {
 
 		// Determine the screen size based on the font size
 		var layoutSize = textView.safeAreaLayoutGuide.layoutFrame.size
-		layoutSize.width -= TerminalView.horizontalSpacing * 2
-		layoutSize.height -= TerminalView.verticalSpacing * 2
+		layoutSize.width -= TerminalHostingView.horizontalSpacing * 2
+		layoutSize.height -= TerminalHostingView.verticalSpacing * 2
 
 		if layoutSize.width < 0 || layoutSize.height < 0 {
 			// Not laid out yet. We’ll be called again when we are.
@@ -224,6 +224,9 @@ class TerminalSessionViewController: BaseTerminalSplitViewControllerChild {
 
 	private func updateIsSplitViewResizing() {
 		state.isSplitViewResizing = isSplitViewResizing
+		if let textView = textView {
+			textView.alpha = isSplitViewResizing ? 0.6 : 1
+		}
 
 		if !isSplitViewResizing {
 			updateScreenSize()
@@ -260,17 +263,29 @@ class TerminalSessionViewController: BaseTerminalSplitViewControllerChild {
 	@objc private func preferencesUpdated() {
 		state.fontMetrics = terminalController.fontMetrics
 		state.colorMap = terminalController.colorMap
+		if let textView = textView {
+			textView.update(lines: state.lines,
+							 fontMetrics: state.fontMetrics,
+							 colorMap: state.colorMap,
+							 isSplitViewResizing: state.isSplitViewResizing)
+		}
 	}
 
 }
 
 extension TerminalSessionViewController: TerminalControllerDelegate {
 
-	func refresh(lines: inout [AnyView]) {
-		// Keep SwiftUI from building a thousands-row DynamicViewList on iOS 27.
-		// The terminal controller retains its full buffer; only the rendered tail
-		// is bounded.
-		state.lines = Array(lines.suffix(TerminalView.maximumRenderedLines))
+	func refresh(lines: [NSAttributedString]) {
+		// The terminal controller retains its full buffer. The UIKit surface keeps
+		// only a bounded visible tail so a runaway shell cannot create a huge text
+		// layout during launch.
+		state.lines = Array(lines.suffix(TerminalHostingView.maximumRenderedLines))
+		if let textView = textView {
+			textView.update(lines: state.lines,
+							 fontMetrics: state.fontMetrics,
+							 colorMap: state.colorMap,
+							 isSplitViewResizing: state.isSplitViewResizing)
+		}
 	}
 
 	func activateBell() {
